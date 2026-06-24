@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model Hospital {
+  id                Int      @id @default(autoincrement())
+  name              String
+  city              String
+  contactNumber     String?  
+  email             String?  @unique
+
+  inventories       BloodInventory[]
+  sentTransfers     TransferLog[]    @relation("SentHospital")
+  receivedTransfers TransferLog[]    @relation("ReceivedHospital")
+  requests          BloodRequest[]
+}
+
+model Donor {
+  id               Int      @id @default(autoincrement())
+  fullName         String
+  email            String   @unique
+  bloodGroup       String
+  phoneNumber      String
+  city             String
+  lastDonationDate DateTime?
+  createdAt        DateTime @default(now())
+
+  inventories      BloodInventory[]
+  donations        Donation[]
+}
+
+model Donation {
+  id             Int      @id @default(autoincrement())
+  bloodType      String
+  volume         Int
+  collectionDate DateTime @default(now())
+  expiryDate     DateTime
+
+  donorId        Int
+  donor          Donor    @relation(fields: [donorId], references: [id])
+}
+
+model BloodInventory {
+  id         Int      @id @default(autoincrement())
+  bloodType  String
+  volume     Int
+  expiryDate DateTime
+  status     String
+
+  hospitalId Int?
+  hospital   Hospital? @relation(fields: [hospitalId], references: [id])
+
+  donorId    Int?
+  donor      Donor?    @relation(fields: [donorId], references: [id])
+}
+
+model BloodRequest {
+  id           Int      @id @default(autoincrement())
+  bloodType    String
+  quantity     Int
+  urgencyLevel String
+  status       String   @default("Pending")
+  requestDate  DateTime @default(now())
+
+  hospitalId   Int
+  hospital     Hospital @relation(fields: [hospitalId], references: [id])
+}
+
+model BroadcastAlert {
+  id            Int      @id @default(autoincrement())
+  patientName   String
+  bloodType     String
+  requiredUnits Int
+  deadline      DateTime
+  message       String
+  status        String
+  createdAt     DateTime @default(now())
+}
+
+model TransferLog {
+  id           Int      @id @default(autoincrement())
+  transferDate DateTime @default(now())
+  bloodType    String
+  quantity     Int
+
+  fromHospitalId Int
+  toHospitalId   Int
+
+  fromHospital Hospital @relation("SentHospital", fields: [fromHospitalId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  toHospital   Hospital @relation("ReceivedHospital", fields: [toHospitalId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
